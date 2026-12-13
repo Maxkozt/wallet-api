@@ -8,7 +8,7 @@ from app.auth import require_api_key
 from app.config import APP_VERSION
 from app.database import init_db
 from app.nbu import RatesUnavailable
-from app.routers import categories, expenses, rates
+from app.routers import categories, expenses, rates, reports, service
 
 
 @asynccontextmanager
@@ -23,6 +23,8 @@ TAGS = [
     {"name": "Категорії", "description": "Довідник категорій витрат"},
     {"name": "Витрати", "description": "Облік витрат у різних валютах"},
     {"name": "Курси НБУ", "description": "Офіційні курси НБУ (з кешем у базі)"},
+    {"name": "Звіти та конвертація", "description": "Підсумки в гривнях і конвертер валют"},
+    {"name": "Службові", "description": "Публічні: версія, стан сервісу, автор (ключ не потрібен)"},
 ]
 
 app = FastAPI(
@@ -39,6 +41,10 @@ protected = [Depends(require_api_key)]
 app.include_router(categories.router, dependencies=protected)
 app.include_router(expenses.router, dependencies=protected)
 app.include_router(rates.router, dependencies=protected)
+app.include_router(reports.router, dependencies=protected)
+
+# Службові ендпоінти — публічні, без ключа
+app.include_router(service.router)
 
 
 @app.exception_handler(RatesUnavailable)

@@ -13,6 +13,10 @@ load_dotenv(BASE_DIR / ".env")
 # Статична версія API (показується в /version і в Swagger)
 APP_VERSION = "1.0.0"
 
+# Автор роботи (показується в /about і на сторінці)
+AUTHOR_NAME = "Козіцький Максим Олегович"
+AUTHOR_GROUP = "КІСК-12"
+
 # Файл бази даних SQLite. За замовчуванням — wallet.db у корені проєкту.
 DB_PATH = os.getenv("DB_PATH") or str(BASE_DIR / "wallet.db")
 
