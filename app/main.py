@@ -1,13 +1,36 @@
-"""Головний файл: тут створюється застосунок FastAPI."""
+"""Головний файл: створює застосунок FastAPI і збирає разом усі частини."""
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
 from app.config import APP_VERSION
+from app.database import init_db
+from app.routers import categories, expenses
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Виконується один раз під час старту: створюємо таблиці та початкові дані."""
+    init_db()
+    yield
+
+
+# Групи ендпоінтів у Swagger (/docs) — у такому порядку
+TAGS = [
+    {"name": "Категорії", "description": "Довідник категорій витрат"},
+    {"name": "Витрати", "description": "Облік витрат у різних валютах"},
+]
 
 app = FastAPI(
     title="Wallet API — гаманець витрат з курсами НБУ",
     version=APP_VERSION,
     description="Курсова робота: облік витрат у різних валютах з перерахунком у гривні за курсом НБУ.",
+    openapi_tags=TAGS,
+    lifespan=lifespan,
 )
+
+app.include_router(categories.router)
+app.include_router(expenses.router)
 
 
 @app.get("/", include_in_schema=False)

@@ -12,3 +12,6 @@ load_dotenv(BASE_DIR / ".env")
 
 # Статична версія API (показується в /version і в Swagger)
 APP_VERSION = "1.0.0"
+
+# Файл бази даних SQLite. За замовчуванням — wallet.db у корені проєкту.
+DB_PATH = os.getenv("DB_PATH") or str(BASE_DIR / "wallet.db")
