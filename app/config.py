@@ -30,3 +30,15 @@ RATES_CACHE_MINUTES = int(os.getenv("RATES_CACHE_MINUTES") or 60)
 
 # Скільки запитів за хвилину дозволено одному API-ключу (понад ліміт → HTTP 429)
 RATE_LIMIT_PER_MINUTE = int(os.getenv("RATE_LIMIT_PER_MINUTE") or 60)
+
+# З яких сайтів браузеру дозволено звертатися до API (CORS), через кому.
+# За замовчуванням: локальна сторінка (http://localhost:5500) і сайт на сервері.
+DEFAULT_ORIGINS = (
+    "http://localhost:5500,http://127.0.0.1:5500,"
+    "https://maksym-kozitskyi.politechlinux.webuniverseua.com"
+)
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in (os.getenv("ALLOWED_ORIGINS") or DEFAULT_ORIGINS).split(",")
+    if origin.strip()
+]

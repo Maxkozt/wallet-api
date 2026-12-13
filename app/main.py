@@ -2,9 +2,10 @@
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.config import APP_VERSION
+from app.config import ALLOWED_ORIGINS, APP_VERSION
 from app.database import init_db
 from app.logging_mw import add_request_logging
 from app.nbu import RatesUnavailable
@@ -50,6 +51,14 @@ app.include_router(service.router)
 
 # Журнал усіх запитів (ключ маскується)
 add_request_logging(app)
+
+# CORS: дозволяємо сайту на основному домені звертатися до API на піддомені api.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_headers=["X-API-Key", "Content-Type"],
+)
 
 
 @app.exception_handler(RatesUnavailable)
