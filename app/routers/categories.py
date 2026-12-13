@@ -1,4 +1,3 @@
-"""Ендпоінти для категорій витрат (CRUD)."""
 import sqlite3
 from typing import List
 
@@ -11,7 +10,6 @@ router = APIRouter(prefix="/categories", tags=["Категорії"])
 
 
 def get_category_or_404(conn: sqlite3.Connection, category_id: int) -> dict:
-    """Повертає категорію або помилку 404, якщо такої немає."""
     row = conn.execute(
         "SELECT id, name, created_at FROM categories WHERE id = ?", (category_id,)
     ).fetchone()
@@ -33,7 +31,7 @@ def create_category(data: CategoryIn, conn: sqlite3.Connection = Depends(get_db)
             "INSERT INTO categories (name, created_at) VALUES (?, ?)", (data.name, now_iso())
         )
         conn.commit()
-    except sqlite3.IntegrityError:  # спрацьовує обмеження UNIQUE на назву
+    except sqlite3.IntegrityError:
         raise HTTPException(status_code=409, detail=f"Категорія «{data.name}» вже існує")
     return get_category_or_404(conn, cursor.lastrowid)
 

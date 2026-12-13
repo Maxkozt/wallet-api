@@ -102,7 +102,6 @@
   <div id="message"></div>
 
   <div class="grid">
-    <!-- Ліва колонка -->
     <div class="col">
       <section class="card">
         <h2>Витрати <small id="expensesCount"></small></h2>
@@ -137,7 +136,6 @@
       </section>
     </div>
 
-    <!-- Права колонка -->
     <div class="col">
       <section class="card">
         <h2>Звіт у гривнях <small id="summaryPeriod">за весь час</small></h2>
@@ -180,9 +178,6 @@
 <footer id="footer">Wallet API</footer>
 
 <script>
-// ---------- Налаштування ----------
-// Якщо сторінку відкрито локально — ходимо до локального API.
-// Якщо сторінка на https://домен — API на https://api.домен
 const API_BASE = (() => {
   const host = location.hostname;
   if (!host || host === "localhost" || host === "127.0.0.1") return "http://127.0.0.1:8000";
@@ -195,11 +190,9 @@ const KEY_STORAGE = "wallet_api_key";
 let categories = [];
 let expensesCache = [];
 
-// ---------- Допоміжні функції ----------
 const $ = (id) => document.getElementById(id);
 
 function esc(text) {
-  // Захист від XSS: текст із бази показуємо як текст, а не як HTML
   return String(text ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
@@ -218,7 +211,7 @@ function getKey() {
 function setKey(value) {
   try {
     if (value) localStorage.setItem(KEY_STORAGE, value); else localStorage.removeItem(KEY_STORAGE);
-  } catch (e) { /* браузер не дозволив зберегти — працюємо без збереження */ }
+  } catch (e) { }
 }
 
 function showMessage(text, type = "error") {
@@ -230,13 +223,11 @@ function showMessage(text, type = "error") {
 function errorText(status, data) {
   if (data && typeof data.detail === "string") return data.detail;
   if (data && Array.isArray(data.detail)) {
-    // Помилка валідації 422: перелік полів і що з ними не так
     return "Невалідні дані: " + data.detail.map((e) => `${e.loc.slice(-1)[0]} — ${e.msg}`).join("; ");
   }
   return `Помилка HTTP ${status}`;
 }
 
-// Головна функція для запитів до API: додає ключ і розбирає відповідь
 async function api(path, options = {}) {
   const headers = { "X-API-Key": getKey() };
   if (options.body) headers["Content-Type"] = "application/json";
@@ -256,7 +247,6 @@ async function api(path, options = {}) {
   return data;
 }
 
-// ---------- Стан API (публічні /health і /version) ----------
 async function loadStatus() {
   const pill = $("apiStatus");
   try {
@@ -273,7 +263,6 @@ async function loadStatus() {
   }
 }
 
-// ---------- Категорії ----------
 async function loadCategories() {
   categories = await api("/categories");
   const options = categories.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
@@ -322,10 +311,9 @@ async function deleteCategory(id) {
     await api(`/categories/${id}`, { method: "DELETE" });
     showMessage("Категорію видалено", "info");
     await loadCategories();
-  } catch (e) { showMessage(e.message); }  // наприклад, 409: у категорії є витрати
+  } catch (e) { showMessage(e.message); }
 }
 
-// ---------- Витрати ----------
 function filterQuery() {
   const params = new URLSearchParams();
   if ($("fFrom").value) params.set("date_from", $("fFrom").value);
@@ -405,7 +393,6 @@ async function deleteExpense(id) {
   } catch (e) { showMessage(e.message); }
 }
 
-// ---------- Звіт ----------
 async function loadSummary() {
   const params = new URLSearchParams();
   if ($("fFrom").value) params.set("date_from", $("fFrom").value);
@@ -427,7 +414,6 @@ async function loadSummary() {
     (report.rates.stale ? " (НБУ недоступний — останній збережений курс)" : "");
 }
 
-// ---------- Курси ----------
 async function loadRates() {
   const data = await api("/rates");
   $("ratesBadge").innerHTML = data.stale
@@ -448,7 +434,6 @@ async function convert(event) {
   } catch (e) { showMessage(e.message); }
 }
 
-// ---------- Завантаження всього ----------
 async function loadAll() {
   if (!getKey()) {
     showMessage("Введіть API-ключ, щоб працювати з даними.", "info");

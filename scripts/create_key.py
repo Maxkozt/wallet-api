@@ -1,26 +1,16 @@
-"""Керування API-ключами.
-
-Створити ключ:      python scripts/create_key.py "Мій ноутбук"
-Список ключів:      python scripts/create_key.py --list
-Вимкнути ключ:      python scripts/create_key.py --disable 2
-
-Новий ключ показується ОДИН раз. У базу записується лише його SHA-256 хеш,
-тому відновити загублений ключ неможливо — треба створити новий.
-"""
 import argparse
 import secrets
 import sys
 from pathlib import Path
 
-# Додаємо корінь проєкту в шлях пошуку модулів, щоб працював імпорт "app...."
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app.auth import hash_key  # noqa: E402
-from app.database import get_connection, init_db, now_iso  # noqa: E402
+from app.auth import hash_key
+from app.database import get_connection, init_db, now_iso
 
 
 def create_key(name: str) -> None:
-    key = "wk_" + secrets.token_urlsafe(32)  # випадковий, практично невгадуваний рядок
+    key = "wk_" + secrets.token_urlsafe(32)
     conn = get_connection()
     conn.execute(
         "INSERT INTO api_keys (name, key_hash, created_at, is_active) VALUES (?, ?, ?, 1)",
@@ -64,7 +54,7 @@ def main() -> None:
     parser.add_argument("--disable", type=int, metavar="ID", help="Вимкнути ключ за id")
     args = parser.parse_args()
 
-    init_db()  # на випадок, якщо сервер ще жодного разу не запускали
+    init_db()
 
     if args.list:
         list_keys()

@@ -1,22 +1,11 @@
-# systemd-сервіс для Wallet API (так само, як notes-api.service у лаб. №5).
-# Встановлення (на сервері, з папки /opt/wallet-api):
-#   sudo cp deploy/wallet-api.service /etc/systemd/system/
-#   sudo systemctl daemon-reload
-#   sudo systemctl enable --now wallet-api
-# Перевірка:  systemctl status wallet-api
-# Журнал:     journalctl -u wallet-api -n 50
-
 [Unit]
 Description=Wallet API (FastAPI + uvicorn)
 After=network.target
 
 [Service]
-# Звичайний користувач Oracle-сервера, власник папки /opt/wallet-api
 User=ubuntu
 WorkingDirectory=/opt/wallet-api
-# uvicorn слухає лише 127.0.0.1 — ззовні до нього не достукатись, тільки через Nginx
 ExecStart=/opt/wallet-api/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers
-# Якщо процес впаде — systemd перезапустить його через 3 секунди
 Restart=always
 RestartSec=3
 

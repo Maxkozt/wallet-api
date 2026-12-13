@@ -1,4 +1,3 @@
-"""Звіти у гривнях і конвертація валют за поточним курсом НБУ."""
 import datetime as dt
 import sqlite3
 from typing import Optional
@@ -14,7 +13,6 @@ router = APIRouter(tags=["Звіти та конвертація"])
 
 
 def period_filter(date_from: Optional[dt.date], date_to: Optional[dt.date]):
-    """Будує частину SQL "WHERE ..." для періоду та список параметрів до неї."""
     conditions = []
     params = []
     if date_from:
@@ -28,20 +26,22 @@ def period_filter(date_from: Optional[dt.date], date_to: Optional[dt.date]):
 
 
 def rate_or_error(rates_info: dict, code: str) -> float:
-    """Курс валюти до гривні; якщо такої валюти в НБУ немає — 404."""
     rate = get_rate(rates_info, code)
     if rate is None:
         raise HTTPException(status_code=404, detail=f"Валюти {code.upper()} немає в курсах НБУ")
     return rate
 
 
-@router.get("/reports/summary", summary="Сума витрат у гривнях за період, по категоріях")
+@router.get(
+    "/reports/summary",
+    summary="Сума витрат у гривнях за період, по категоріях",
+    description="Кожна витрата перераховується в гривні за поточним курсом НБУ, суми групуються по категоріях.",
+)
 def report_summary(
     date_from: Optional[dt.date] = Query(None, description="Від дати (включно)"),
     date_to: Optional[dt.date] = Query(None, description="До дати (включно)"),
     conn: sqlite3.Connection = Depends(get_db),
 ):
-    """Кожну витрату перераховуємо в гривні за поточним курсом НБУ і сумуємо по категоріях."""
     check_period(date_from, date_to)
     where, params = period_filter(date_from, date_to)
     rows = conn.execute(
@@ -52,7 +52,7 @@ def report_summary(
     info = get_rates(conn)
 
     total_uah = 0.0
-    by_category = {}  # category_id -> підсумок по категорії
+    by_category = {}
     for row in rows:
         amount_uah = row["amount"] * rate_or_error(info, row["currency"])
         total_uah += amount_uah
@@ -78,13 +78,16 @@ def report_summary(
     }
 
 
-@router.get("/reports/by-currency", summary="Суми витрат у розрізі валют")
+@router.get(
+    "/reports/by-currency",
+    summary="Суми витрат у розрізі валют",
+    description="Скільки витрачено в кожній валюті (в оригіналі) і скільки це в гривнях.",
+)
 def report_by_currency(
     date_from: Optional[dt.date] = Query(None, description="Від дати (включно)"),
     date_to: Optional[dt.date] = Query(None, description="До дати (включно)"),
     conn: sqlite3.Connection = Depends(get_db),
 ):
-    """Скільки витрачено в кожній валюті (в оригіналі) і скільки це в гривнях."""
     check_period(date_from, date_to)
     where, params = period_filter(date_from, date_to)
     rows = conn.execute(
@@ -120,14 +123,17 @@ def report_by_currency(
     }
 
 
-@router.get("/convert", summary="Конвертація суми між валютами за курсом НБУ")
+@router.get(
+    "/convert",
+    summary="Конвертація суми між валютами за курсом НБУ",
+    description="Через гривню: сума × курс(from) ÷ курс(to). Наприклад, USD → EUR.",
+)
 def convert(
     amount: float = Query(..., gt=0, description="Сума, більше 0", examples=[100]),
     from_currency: str = Query(..., alias="from", min_length=3, max_length=3, description="З валюти, напр. USD"),
     to_currency: str = Query(..., alias="to", min_length=3, max_length=3, description="У валюту, напр. EUR"),
     conn: sqlite3.Connection = Depends(get_db),
 ):
-    """Через гривню: сума × курс(from) ÷ курс(to). Наприклад, USD → EUR."""
     info = get_rates(conn)
     source = from_currency.upper()
     target = to_currency.upper()
@@ -139,7 +145,7 @@ def convert(
         "from": source,
         "to": target,
         "result": round(result, 2),
-        "rate": round(rate_from / rate_to, 6),  # скільки одиниць "to" за 1 одиницю "from"
+        "rate": round(rate_from / rate_to, 6),
         "rates": rates_meta(info),
     }
 

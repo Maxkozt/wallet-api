@@ -1,4 +1,3 @@
-"""Ендпоінти для витрат (CRUD + фільтри)."""
 import datetime as dt
 import sqlite3
 from typing import List, Optional
@@ -10,7 +9,6 @@ from app.schemas import Expense, ExpenseIn
 
 router = APIRouter(prefix="/expenses", tags=["Витрати"])
 
-# Спільна частина запиту: витрата + назва її категорії (JOIN двох таблиць)
 SELECT_EXPENSES = """
     SELECT e.id, e.amount, e.currency, e.category_id, c.name AS category_name,
            e.description, e.date, e.created_at
@@ -20,7 +18,6 @@ SELECT_EXPENSES = """
 
 
 def check_period(date_from: Optional[dt.date], date_to: Optional[dt.date]) -> None:
-    """Початок періоду не може бути пізніше за кінець."""
     if date_from and date_to and date_from > date_to:
         raise HTTPException(status_code=422, detail="date_from не може бути пізніше за date_to")
 
@@ -47,7 +44,6 @@ def list_expenses(
     conn: sqlite3.Connection = Depends(get_db),
 ):
     check_period(date_from, date_to)
-    # Збираємо умови WHERE лише з тих фільтрів, які передав клієнт
     conditions = []
     params = []
     if date_from:

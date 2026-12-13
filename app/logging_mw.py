@@ -1,9 +1,3 @@
-"""Журнал запитів: хто (ключ замаскований), коли, метод, ендпоінт, статус.
-
-Кожен запит записується у два місця:
-- таблиця request_log у базі (зручно дивитись у DB Browser for SQLite);
-- текстовий файл logs/requests.log (і в консоль / journalctl).
-"""
 import logging
 from typing import Optional
 
@@ -26,12 +20,10 @@ if not logger.handlers:
     logger.addHandler(console_handler)
     logger.propagate = False
 
-# Технічні адреси Swagger не засмічують журнал
 SKIP_PATHS = {"/docs", "/openapi.json", "/docs/oauth2-redirect", "/favicon.ico"}
 
 
 def mask_key(key: Optional[str]) -> str:
-    """Показуємо лише перші 6 символів ключа: wk_AbC****. Без ключа — "-"."""
     if not key:
         return "-"
     return key[:6] + "****"
@@ -39,7 +31,7 @@ def mask_key(key: Optional[str]) -> str:
 
 def write_log(request: Request, status_code: int) -> None:
     key_masked = mask_key(request.headers.get("X-API-Key"))
-    key_name = getattr(request.state, "key_name", None)  # заповнює auth.py, якщо ключ правильний
+    key_name = getattr(request.state, "key_name", None)
     time_str = now_iso()
 
     conn = get_connection()
@@ -58,16 +50,14 @@ def write_log(request: Request, status_code: int) -> None:
 
 
 def add_request_logging(app: FastAPI) -> None:
-    """Підключає до застосунку "проміжний шар" (middleware), який бачить кожен запит."""
-
     @app.middleware("http")
     async def log_requests(request: Request, call_next):
         if request.url.path in SKIP_PATHS:
             return await call_next(request)
         try:
-            response = await call_next(request)  # передаємо запит далі, до ендпоінта
+            response = await call_next(request)
         except Exception:
-            write_log(request, 500)  # навіть якщо щось впало — запит потрапить у журнал
+            write_log(request, 500)
             raise
         write_log(request, response.status_code)
         return response

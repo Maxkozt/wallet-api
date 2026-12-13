@@ -1,4 +1,3 @@
-"""Ендпоінти з курсами валют НБУ."""
 import sqlite3
 
 from fastapi import APIRouter, Depends, HTTPException, Path
@@ -10,11 +9,10 @@ router = APIRouter(prefix="/rates", tags=["Курси НБУ"])
 
 
 def rates_meta(info: dict) -> dict:
-    """Службова інформація про курси: дата, звідки взяті, чи застарілі."""
     meta = {
         "rate_date": info["rate_date"],
-        "source": info["source"],  # "nbu" — щойно з НБУ, "cache" — з нашої бази
-        "stale": info["stale"],  # True — НБУ недоступний, курси можуть бути застарілими
+        "source": info["source"],
+        "stale": info["stale"],
         "fetched_at": info["fetched_at"],
     }
     if info["stale"]:
@@ -22,9 +20,12 @@ def rates_meta(info: dict) -> dict:
     return meta
 
 
-@router.get("", summary="Усі курси НБУ на сьогодні")
+@router.get(
+    "",
+    summary="Усі курси НБУ на сьогодні",
+    description="Скільки гривень коштує 1 одиниця кожної валюти за офіційним курсом НБУ.",
+)
 def list_rates(conn: sqlite3.Connection = Depends(get_db)):
-    """Скільки гривень коштує 1 одиниця кожної валюти за офіційним курсом НБУ."""
     info = get_rates(conn)
     rates = [
         {"currency_code": code, "name": item["name"], "rate": item["rate"]}

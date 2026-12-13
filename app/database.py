@@ -1,10 +1,8 @@
-"""Робота з базою даних SQLite: підключення, створення таблиць, початкові дані."""
 import sqlite3
 from datetime import date, datetime, timedelta
 
 from app.config import DB_PATH
 
-# Опис усіх таблиць. "IF NOT EXISTS" — таблиця створюється лише один раз.
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS categories (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -52,20 +50,17 @@ CREATE TABLE IF NOT EXISTS request_log (
 
 
 def now_iso() -> str:
-    """Поточний час у форматі ISO, наприклад 2026-12-13T16:40:00+02:00."""
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
 
 def get_connection() -> sqlite3.Connection:
-    """Відкриває підключення до бази."""
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
-    conn.row_factory = sqlite3.Row  # рядок можна читати як словник: row["name"]
-    conn.execute("PRAGMA foreign_keys = ON")  # вмикаємо перевірку зв'язків між таблицями
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
 
 def get_db():
-    """Залежність FastAPI: дає підключення на час одного запиту і потім закриває його."""
     conn = get_connection()
     try:
         yield conn
@@ -74,7 +69,6 @@ def get_db():
 
 
 def init_db() -> None:
-    """Створює таблиці і, якщо база порожня, додає початкові дані."""
     conn = get_connection()
     conn.executescript(SCHEMA)
     categories_count = conn.execute("SELECT COUNT(*) FROM categories").fetchone()[0]
@@ -85,7 +79,6 @@ def init_db() -> None:
 
 
 def _add_initial_data(conn: sqlite3.Connection) -> None:
-    """Початкові категорії та кілька витрат у різних валютах."""
     now = now_iso()
     category_ids = {}
     for name in ["Їжа", "Транспорт", "Житло", "Розваги"]:
@@ -95,7 +88,6 @@ def _add_initial_data(conn: sqlite3.Connection) -> None:
         category_ids[name] = cursor.lastrowid
 
     today = date.today()
-    # (сума, валюта, категорія, опис, скільки днів тому)
     expenses = [
         (245.80, "UAH", "Їжа", "Продукти в супермаркеті", 1),
         (30.00, "UAH", "Транспорт", "Проїзд у трамваї", 2),

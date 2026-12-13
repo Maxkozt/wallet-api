@@ -1,4 +1,3 @@
-"""Службові ендпоінти: /version, /health і /about. Вони публічні — ключ не потрібен."""
 import sqlite3
 import subprocess
 
@@ -12,11 +11,10 @@ router = APIRouter(tags=["Службові"])
 
 
 def detect_git_commit() -> str:
-    """Автоматично дізнаємось хеш поточного коміту командою `git rev-parse HEAD`."""
     try:
         result = subprocess.run(
             ["git", "rev-parse", "HEAD"],
-            cwd=BASE_DIR,  # виконуємо в папці проєкту, де лежить .git
+            cwd=BASE_DIR,
             capture_output=True,
             text=True,
             timeout=5,
@@ -24,10 +22,9 @@ def detect_git_commit() -> str:
         )
         return result.stdout.strip()
     except (OSError, subprocess.SubprocessError):
-        return "unknown"  # git не встановлено або папка не є git-репозиторієм
+        return "unknown"
 
 
-# Визначаємо один раз під час запуску сервера: це хеш коду, який зараз реально працює
 GIT_COMMIT = detect_git_commit()
 STARTED_AT = now_iso()
 
@@ -42,9 +39,12 @@ def version():
     }
 
 
-@router.get("/health", summary="Чи працює сервіс")
+@router.get(
+    "/health",
+    summary="Чи працює сервіс",
+    description="Перевіряє, що сервер відповідає і база даних доступна.",
+)
 def health():
-    """Перевіряємо, що сервер відповідає і база даних доступна."""
     try:
         conn = get_connection()
         conn.execute("SELECT COUNT(*) FROM categories").fetchone()
