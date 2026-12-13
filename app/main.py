@@ -1,12 +1,14 @@
 """Головний файл: створює застосунок FastAPI і збирає разом усі частини."""
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from app.auth import require_api_key
 from app.config import APP_VERSION
 from app.database import init_db
-from app.routers import categories, expenses
+from app.nbu import RatesUnavailable
+from app.routers import categories, expenses, rates
 
 
 @asynccontextmanager
@@ -20,6 +22,7 @@ async def lifespan(app: FastAPI):
 TAGS = [
     {"name": "Категорії", "description": "Довідник категорій витрат"},
     {"name": "Витрати", "description": "Облік витрат у різних валютах"},
+    {"name": "Курси НБУ", "description": "Офіційні курси НБУ (з кешем у базі)"},
 ]
 
 app = FastAPI(
@@ -35,6 +38,13 @@ protected = [Depends(require_api_key)]
 
 app.include_router(categories.router, dependencies=protected)
 app.include_router(expenses.router, dependencies=protected)
+app.include_router(rates.router, dependencies=protected)
+
+
+@app.exception_handler(RatesUnavailable)
+async def rates_unavailable_handler(request: Request, exc: RatesUnavailable):
+    """НБУ недоступний і кешу немає → зрозуміла відповідь 503 замість падіння з 500."""
+    return JSONResponse(status_code=503, content={"detail": str(exc)})
 
 
 @app.get("/", include_in_schema=False)
