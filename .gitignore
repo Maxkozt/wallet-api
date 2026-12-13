@@ -1,0 +1,26 @@
+# Віртуальне середовище Python
+.venv/
+venv/
+
+# Кеш Python
+__pycache__/
+*.pyc
+
+# Секрети та локальні налаштування
+.env
+
+# База даних SQLite (створюється автоматично)
+*.db
+*.db-journal
+
+# Логи
+logs/
+*.log
+
+# Тимчасові та службові файли
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
