@@ -1,8 +1,9 @@
 """Головний файл: створює застосунок FastAPI і збирає разом усі частини."""
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
+from app.auth import require_api_key
 from app.config import APP_VERSION
 from app.database import init_db
 from app.routers import categories, expenses
@@ -29,8 +30,11 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.include_router(categories.router)
-app.include_router(expenses.router)
+# Основні ендпоінти доступні лише з правильним ключем у заголовку X-API-Key
+protected = [Depends(require_api_key)]
+
+app.include_router(categories.router, dependencies=protected)
+app.include_router(expenses.router, dependencies=protected)
 
 
 @app.get("/", include_in_schema=False)
