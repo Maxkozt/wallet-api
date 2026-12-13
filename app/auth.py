@@ -6,7 +6,7 @@
 import hashlib
 from typing import Optional
 
-from fastapi import HTTPException, Security
+from fastapi import HTTPException, Request, Security
 from fastapi.security import APIKeyHeader
 
 from app.database import get_connection
@@ -24,7 +24,7 @@ def hash_key(key: str) -> str:
     return hashlib.sha256(key.encode("utf-8")).hexdigest()
 
 
-def require_api_key(api_key: Optional[str] = Security(api_key_header)) -> dict:
+def require_api_key(request: Request, api_key: Optional[str] = Security(api_key_header)) -> dict:
     """Пропускає запит далі лише з правильним активним ключем, інакше — 401."""
     if not api_key:
         raise HTTPException(
@@ -46,4 +46,6 @@ def require_api_key(api_key: Optional[str] = Security(api_key_header)) -> dict:
             detail="Неправильний або вимкнений API-ключ",
             headers={"WWW-Authenticate": "ApiKey"},
         )
+    # Запам'ятовуємо назву ключа для журналу запитів (сам ключ нікуди не пишемо)
+    request.state.key_name = row["name"]
     return {"id": row["id"], "name": row["name"]}

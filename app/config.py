@@ -27,3 +27,6 @@ NBU_URL = os.getenv("NBU_URL") or "https://bank.gov.ua/NBUStatService/v1/statdir
 NBU_TIMEOUT = float(os.getenv("NBU_TIMEOUT") or 5)
 # Скільки хвилин збережені курси вважаються свіжими (поки свіжі — НБУ не смикаємо)
 RATES_CACHE_MINUTES = int(os.getenv("RATES_CACHE_MINUTES") or 60)
+
+# Скільки запитів за хвилину дозволено одному API-ключу (понад ліміт → HTTP 429)
+RATE_LIMIT_PER_MINUTE = int(os.getenv("RATE_LIMIT_PER_MINUTE") or 60)

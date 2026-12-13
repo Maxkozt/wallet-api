@@ -4,10 +4,11 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.auth import require_api_key
 from app.config import APP_VERSION
 from app.database import init_db
+from app.logging_mw import add_request_logging
 from app.nbu import RatesUnavailable
+from app.rate_limit import check_rate_limit
 from app.routers import categories, expenses, rates, reports, service
 
 
@@ -35,8 +36,9 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Основні ендпоінти доступні лише з правильним ключем у заголовку X-API-Key
-protected = [Depends(require_api_key)]
+# Основні ендпоінти: потрібен правильний X-API-Key і діє ліміт 60 запитів/хв на ключ.
+# check_rate_limit всередині спочатку викликає перевірку ключа (require_api_key).
+protected = [Depends(check_rate_limit)]
 
 app.include_router(categories.router, dependencies=protected)
 app.include_router(expenses.router, dependencies=protected)
@@ -45,6 +47,9 @@ app.include_router(reports.router, dependencies=protected)
 
 # Службові ендпоінти — публічні, без ключа
 app.include_router(service.router)
+
+# Журнал усіх запитів (ключ маскується)
+add_request_logging(app)
 
 
 @app.exception_handler(RatesUnavailable)
